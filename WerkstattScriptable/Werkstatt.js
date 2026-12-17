@@ -562,10 +562,18 @@ async function fetchBambu(dev, interactive) {
   const call = (path) => httpJSON(`${api}${path}`, { headers: Object.assign({}, BAMBU_HEADERS, { Authorization: `Bearer ${token}` }), allowErrors: true });
   let bind = await call("/v1/iot-service/api/user/bind");
   if (bind.status === 401) { cacheSet(dev, "token", null); token = await bambuToken(dev, interactive); bind = await call("/v1/iot-service/api/user/bind"); }
-  let devices = get(bind.body, "devices") || [];
+  if (bind.status >= 400 || !bind.body) {
+    if (bind.status === 401 || bind.status === 403) cacheSet(dev, "token", null);
+    fail(`Druckerliste nicht abrufbar (HTTP ${bind.status}${bind.body && (bind.body.error || bind.body.message) ? ": " + (bind.body.error || bind.body.message) : ""}).`);
+  }
+  const all = get(bind.body, "devices") || [];
+  let devices = all;
   const filter = setting(dev, "printer").toLowerCase();
   if (filter) devices = devices.filter((d) => String(d.name || "").toLowerCase().includes(filter));
-  if (!devices.length) fail(filter ? `Kein Drucker mit „${filter}“ im Namen gefunden.` : "Keine Drucker im Bambu-Konto gefunden.");
+  if (!devices.length) {
+    if (filter && all.length) fail(`Kein Drucker mit „${filter}“ im Namen. Im Konto sind: ${all.map((d) => d.name).join(", ")}.`);
+    fail(`Im Bambu-Konto ${setting(dev, "email")} ist kein Drucker verknüpft. Sind die Drucker evtl. mit einem anderen Bambu-Konto verbunden? (Bambu Handy → Drucker → Freigabe/Besitzer)`);
+  }
 
   // Laufende Aufträge (Cloud liefert Fortschritt nur grob; Felder je nach Firmware)
   const print = await call("/v1/iot-service/api/user/print?force=true");
