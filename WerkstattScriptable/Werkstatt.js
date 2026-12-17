@@ -569,7 +569,9 @@ async function fetchBambu(dev, interactive) {
   for (const t of get(print.body, "devices") || []) tasks[t.dev_id] = t;
 
   const stateText = { IDLE: "Bereit", PREPARE: "Vorbereitung", RUNNING: "Druckt", ACTIVE: "Druckt", PAUSE: "Pausiert", PAUSED: "Pausiert",
-    FINISH: "Fertig", SUCCESS: "Fertig", FAIL: "Letzter Druck fehlgeschlagen", FAILED: "Letzter Druck fehlgeschlagen", OFFLINE: "Offline" };
+    FINISH: "Online", SUCCESS: "Online", FAIL: "Online", FAILED: "Online", OFFLINE: "Offline" };
+  // Hinweis: Die Cloud meldet bei SUCCESS/FAILED nur das Ergebnis des letzten Cloud-Auftrags, nicht den Live-Zustand.
+  const lastJob = { FINISH: "letzter Cloud-Auftrag fertig", SUCCESS: "letzter Cloud-Auftrag fertig", FAILED: "letzter Cloud-Auftrag fehlgeschlagen" };
   const res = { metrics: [], printers: [] };
   for (const d of devices) {
     // Maßgeblich ist print_status aus der Geräteliste. Die Auftragsliste (/user/print) enthält nur den
@@ -580,7 +582,7 @@ async function fetchBambu(dev, interactive) {
     const task = tasks[d.dev_id] || {};
     const t = String(task.task_status || "").toUpperCase() === st ? task : {};
     const p = { name: d.name || d.dev_model_name || "Drucker", model: d.dev_product_name || d.dev_model_name || "", online: d.online !== false, state: st, stateText: stateText[st] || st };
-    p.job = t.task_name || t.title || t.subtask_name;
+    p.job = t.task_name || t.title || t.subtask_name || lastJob[st];
     p.percent = num(t.progress !== undefined ? t.progress : t.mc_percent);
     const remainSec = num(t.prediction !== undefined ? t.prediction : t.remain_time);
     if (remainSec !== undefined && ["RUNNING", "PREPARE", "PAUSE"].includes(st)) p.remainMin = remainSec / 60;
@@ -597,9 +599,7 @@ async function fetchBambu(dev, interactive) {
     if (p.remainMin !== undefined) res.metrics.push(textMetric(`${prefix}Restzeit`, fmtDuration(p.remainMin)));
   }
   const running = res.printers.filter((p) => ["RUNNING", "PREPARE"].includes(p.state));
-  const failed = res.printers.filter((p) => p.state === "FAILED");
-  if (failed.length) { res.status = "warn"; res.message = `${failed.map((p) => p.name).join(", ")}: letzter Druck fehlgeschlagen`; }
-  else if (res.printers.some((p) => p.state === "PAUSE" || p.state === "PAUSED")) {
+  if (res.printers.some((p) => p.state === "PAUSE" || p.state === "PAUSED")) {
     res.status = "warn"; res.message = `${res.printers.filter((p) => p.state.startsWith("PAUSE")).map((p) => p.name).join(", ")}: Druck pausiert – bitte in Bambu Handy prüfen`;
   }
   else if (running.length) { res.status = "active"; res.message = `${running.length} Druck${running.length > 1 ? "e" : ""} läuft`; }
