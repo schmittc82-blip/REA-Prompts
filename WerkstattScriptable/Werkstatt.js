@@ -777,48 +777,173 @@ async function buildWidget(results, family, param) {
   return w;
 }
 
-// ───────────────────────── Übersicht in der App ─────────────────────────
+// ───────────────────────── Übersicht in der App (animiertes Dashboard) ─────────────────────────
 
-async function showOverview(devices) {
-  const table = new UITable();
-  table.showSeparators = true;
-  const loading = new UITableRow(); loading.addText("Lade Werte …"); table.addRow(loading);
-  const presented = table.present(false);
+function dashboardHTML(data) {
+  const json = JSON.stringify(data).replace(/</g, "\\u003c");
+  return `<!DOCTYPE html><html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+:root{--bg:#0b0f14;--card:#141a22;--line:#ffffff14;--ink:#eef3f7;--dim:#8b98a8;--pv:#ffb020;--use:#4aa3ff;--in:#ff5a5a;--out:#3ddc84;--hum:#2fd3c9;--print:#b085ff;--warn:#ffcc00}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body{padding:calc(env(safe-area-inset-top) + 14px) 14px calc(env(safe-area-inset-bottom) + 28px);background:radial-gradient(120% 60% at 50% -10%,#1b2a3a 0,var(--bg) 60%)}
+header{display:flex;align-items:flex-end;justify-content:space-between;margin:4px 4px 14px}
+h1{font:800 30px/1 -apple-system,system-ui,sans-serif;margin:0;letter-spacing:-.5px}
+.stamp{color:var(--dim);font-size:13px;display:flex;align-items:center;gap:8px}
+.live{width:8px;height:8px;border-radius:50%;background:var(--out);box-shadow:0 0 0 0 #3ddc8488;animation:ping 2s infinite}
+button{all:unset;cursor:pointer;color:var(--ink);background:#ffffff14;border-radius:999px;padding:8px 14px;font-weight:600;font-size:14px}
+button:active{transform:scale(.96)}
+.card{background:linear-gradient(180deg,#18202a,#121820);border:1px solid var(--line);border-radius:22px;padding:16px;margin-bottom:14px;opacity:0;transform:translateY(14px);animation:rise .6s cubic-bezier(.2,.8,.2,1) forwards}
+.card h2{font-size:13px;font-weight:600;color:var(--dim);margin:0 0 10px;text-transform:none}
+.flow svg{width:100%;height:auto;display:block}
+.node text{font-size:11px;fill:var(--dim)}
+.node .v{font-size:15px;font-weight:700;fill:var(--ink)}
+.pipe{fill:none;stroke:#ffffff12;stroke-width:6;stroke-linecap:round}
+.dot{r:4}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.gauge{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.gauge svg{width:120px;height:120px}
+.gauge .big{font:800 26px/1 -apple-system,system-ui;margin-top:-74px;margin-bottom:52px}
+.gauge small{color:var(--dim);margin-top:4px}
+.ring-bg{fill:none;stroke:#ffffff12;stroke-width:10}
+.ring{fill:none;stroke-width:10;stroke-linecap:round;transform:rotate(-90deg);transform-origin:50% 50%;transition:stroke-dashoffset 1.6s cubic-bezier(.2,.8,.2,1)}
+.printer{display:flex;gap:14px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.printer:first-of-type{border-top:0;padding-top:0}
+.printer svg{width:64px;height:64px;flex:none}
+.printer .pct{font-size:13px;font-weight:700;fill:var(--ink)}
+.printer b{display:block;font-size:16px}
+.printer .s{color:var(--dim);font-size:13px}
+.printer.run svg{filter:drop-shadow(0 0 10px #b085ff66);animation:breathe 2.4s ease-in-out infinite}
+.badge{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;margin-left:6px;vertical-align:2px}
+.alert{display:flex;gap:10px;align-items:center;border-radius:16px;padding:12px 14px;margin-bottom:10px;background:#ffcc0014;border:1px solid #ffcc0040;color:#ffe27a;animation:glow 2.2s ease-in-out infinite}
+.alert.err{background:#ff5a5a14;border-color:#ff5a5a44;color:#ff9b9b}
+.dev .head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px}
+.dev .head b{font-size:16px}
+.dev .msg{color:var(--dim);font-size:13px;margin-bottom:8px}
+.dev dl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 14px;margin:0}
+.dev dt{color:var(--dim);font-size:12px}
+.dev dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}
+.bar{height:6px;border-radius:3px;background:#ffffff14;overflow:hidden;margin:6px 0 10px}
+.bar i{display:block;height:100%;width:0;border-radius:3px;background:linear-gradient(90deg,#7c5cff,var(--print));transition:width 1.6s cubic-bezier(.2,.8,.2,1)}
+.cams{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.cam{position:relative;border-radius:16px;overflow:hidden;aspect-ratio:16/10;background:#1d2530}
+.cam img{width:100%;height:100%;object-fit:cover;display:block;animation:kb 14s ease-in-out infinite alternate}
+.cam span{position:absolute;left:0;right:0;bottom:0;padding:18px 10px 8px;font-size:12px;font-weight:600;background:linear-gradient(transparent,#000a)}
+.cam .rec{position:absolute;top:8px;left:8px;width:8px;height:8px;border-radius:50%;background:#ff3b30;animation:blink 1.4s infinite}
+.empty{color:var(--dim);text-align:center;padding:30px 10px}
+@keyframes rise{to{opacity:1;transform:none}}
+@keyframes ping{0%{box-shadow:0 0 0 0 #3ddc8488}80%,100%{box-shadow:0 0 0 10px #3ddc8400}}
+@keyframes breathe{50%{transform:scale(1.04)}}
+@keyframes glow{50%{box-shadow:0 0 18px #ffcc0026}}
+@keyframes blink{50%{opacity:.2}}
+@keyframes kb{to{transform:scale(1.08) translate(-2%,-1%)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.card{opacity:1;transform:none}}
+</style></head><body>
+<header><div><div class="stamp"><span class="live"></span><span id="stamp"></span></div><h1>Werkstatt</h1></div><button id="refresh">↻ Aktualisieren</button></header>
+<main id="app"></main>
+<script>
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const nf=(v,d)=>v.toLocaleString("de-DE",{minimumFractionDigits:d,maximumFractionDigits:d});
+const W=v=>v==null?"–":Math.abs(v)>=1000?nf(v/1000,2)+" kW":nf(v,0)+" W";
+const COL={ok:"#3ddc84",active:"#b085ff",warn:"#ffcc00",error:"#ff5a5a"};
+const LBL={ok:"OK",active:"Aktiv",warn:"Hinweis",error:"Fehler"};
+let delay=0;const card=(cls,inner)=>{delay+=70;return '<section class="card '+cls+'" style="animation-delay:'+delay+'ms">'+inner+'</section>'};
 
-  const results = await fetchAll(devices, true);
-  const s = summarize(results);
-  table.removeAllRows();
+function flow(s){
+  if(s.production==null&&s.consumption==null&&s.grid==null)return "";
+  const pv=s.production||0,use=s.consumption,grid=s.grid;
+  const gridCol=grid==null?"#8b98a8":grid>=0?"var(--in)":"var(--out)";
+  const lines=[
+    {d:"M60 40 C 120 40, 120 110, 170 110",c:"var(--pv)",w:pv,show:pv>5},
+    {d:grid!=null&&grid<0?"M190 110 C 240 110, 240 40, 300 40":"M300 40 C 240 40, 240 110, 190 110",c:gridCol,w:Math.abs(grid||0),show:grid!=null&&Math.abs(grid)>5},
+    {d:"M180 122 L 180 168",c:"var(--use)",w:use||0,show:(use||0)>5}];
+  let dots="";
+  lines.forEach((l,i)=>{if(!l.show)return;const dur=Math.max(0.9,4-Math.log10(l.w+1));const n=Math.min(5,1+Math.round(Math.log10(l.w+1)));
+    for(let k=0;k<n;k++)dots+='<circle class="dot" r="4" fill="'+l.c+'" opacity=".95"><animateMotion dur="'+dur+'s" begin="'+(k*dur/n)+'s" repeatCount="indefinite" path="'+l.d+'"/></circle>'});
+  const node=(x,y,ic,label,val,c)=>'<g class="node"><circle cx="'+x+'" cy="'+y+'" r="22" fill="'+c+'22" stroke="'+c+'" stroke-width="2"/><text x="'+x+'" y="'+(y+6)+'" text-anchor="middle" style="font-size:18px">'+ic+'</text><text x="'+x+'" y="'+(y+40)+'" text-anchor="middle">'+label+'</text><text class="v" x="'+x+'" y="'+(y+57)+'" text-anchor="middle">'+val+'</text></g>';
+  return card("flow",'<h2>Energiefluss</h2><svg viewBox="0 0 360 250">'+lines.map(l=>'<path class="pipe" d="'+l.d+'"/>').join("")+dots+
+   node(38,40,"☀️","PV",W(s.production),"#ffb020")+node(322,40,"⚡",grid==null?"Netz":grid>=0?"Netzbezug":"Einspeisung",W(grid==null?null:Math.abs(grid)),grid==null?"#8b98a8":grid>=0?"#ff5a5a":"#3ddc84")+
+   node(180,110,"🏭","",'',"#eef3f7")+node(180,190,"🔌","Verbrauch",W(use),"#4aa3ff")+'</svg>');
+}
+function ring(frac,col,size,stroke,label){const r=(size-stroke)/2,c=2*Math.PI*r;
+  return '<svg viewBox="0 0 '+size+' '+size+'"><circle class="ring-bg" cx="'+size/2+'" cy="'+size/2+'" r="'+r+'" style="stroke-width:'+stroke+'"/><circle class="ring" data-off="'+(c*(1-Math.max(0,Math.min(1,frac))))+'" cx="'+size/2+'" cy="'+size/2+'" r="'+r+'" stroke="'+col+'" style="stroke-width:'+stroke+';stroke-dasharray:'+c+';stroke-dashoffset:'+c+'"/>'+(label?'<text class="pct" x="50%" y="54%" text-anchor="middle">'+label+'</text>':'')+'</svg>'}
+function gauges(s){
+  const g=[];
+  if(s.humidity!=null){const h=s.humidity,col=h>60?"#ff5a5a":h>50?"#ffb020":"#2fd3c9";
+    g.push('<div class="gauge">'+ring(h/100,col,120,10)+'<div class="big">'+nf(h,0)+'%</div><small>Luftfeuchte</small></div>')}
+  if(s.production!=null&&s.consumption!=null&&s.consumption>0){const q=Math.min(1,s.production/Math.max(s.consumption,1));
+    g.push('<div class="gauge">'+ring(q,"#ffb020",120,10)+'<div class="big">'+nf(q*100,0)+'%</div><small>Eigenversorgung</small></div>')}
+  return g.length?card("",'<div class="grid2">'+g.join("")+'</div>'):"";
+}
+function printers(list){
+  if(!list.length)return "";
+  return card("",'<h2>Drucker</h2>'+list.map(p=>{const run=["RUNNING","PREPARE"].includes(p.state),pct=p.percent;
+    const col=p.state==="FAILED"?"#ff5a5a":p.state==="PAUSE"?"#ffcc00":run?"#b085ff":p.online?"#3ddc84":"#8b98a8";
+    const end=p.remainMin!=null?new Date(Date.now()+p.remainMin*60000).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"}):null;
+    return '<div class="printer'+(run?' run':'')+'">'+ring(pct!=null?pct/100:(p.state==="FINISH"||p.state==="SUCCESS"?1:0),col,64,7,pct!=null?pct+'%':(run?'…':'✓'))+
+      '<div><b>'+esc(p.name)+'<span class="badge" style="background:'+col+'22;color:'+col+'">'+esc(p.online?p.stateText:"Offline")+'</span></b>'+
+      '<div class="s">'+esc(p.job||p.model||"")+'</div>'+(end?'<div class="s">Fertig ca. '+end+' · noch '+Math.floor(p.remainMin/60)+' h '+Math.round(p.remainMin%60)+' min</div>':'')+'</div></div>'}).join(""));
+}
+function alerts(devs){return devs.filter(d=>d.status==="warn"||d.status==="error").map(d=>'<div class="alert'+(d.status==="error"?" err":"")+'">'+(d.status==="error"?"⛔️":"⚠️")+'<div><b>'+esc(d.name)+'</b><br>'+esc(d.message||"Fehler")+'</div></div>').join("")}
+function devices(devs){return devs.map(d=>card("dev",'<div class="head"><b>'+esc(d.icon||"")+' '+esc(d.name)+'</b><span class="badge" style="background:'+COL[d.status]+'22;color:'+COL[d.status]+'">'+LBL[d.status]+'</span></div>'+
+  (d.message?'<div class="msg">'+esc(d.message)+'</div>':'')+(d.progress?'<div class="bar"><i data-w="'+(d.progress.fraction*100)+'%"></i></div><div class="msg">'+esc(d.progress.label)+'</div>':'')+
+  '<dl>'+d.metrics.map(m=>'<div><dt>'+esc(m.label)+'</dt><dd>'+esc(m.display)+'</dd></div>').join("")+'</dl>')).join("")}
+function cams(list){if(!list.length)return "";return card("",'<h2>Kameras</h2><div class="cams">'+list.map(c=>'<div class="cam">'+(c.img?'<img src="'+c.img+'" alt="">':'')+'<i class="rec"></i><span>'+esc(c.name)+(c.sub?' · '+esc(c.sub):'')+'</span></div>').join("")+'</div>')}
 
-  const header = new UITableRow(); header.isHeader = true; header.height = 50;
-  header.addText("Werkstatt", `Stand ${timeOf(new Date())}`).titleFont = Font.boldSystemFont(22);
-  table.addRow(header);
-
-  const totals = [["PV-Erzeugung", s.production, "W"], ["Verbrauch", s.consumption, "W"], ["Netz (+Bezug/−Einspeisung)", s.grid, "W"], ["Luftfeuchte Ø", s.humidity, "%"]];
-  for (const [label, v, unit] of totals) if (v !== undefined) table.addRow(row(label, fmt(v, unit), true));
-
-  const icon = { ok: "🟢", active: "🟣", warn: "🟠", error: "🔴" };
-  for (const r of results) {
-    const h = new UITableRow(); h.isHeader = true; h.height = 44; h.backgroundColor = new Color("#8888881a");
-    h.addText(`${icon[r.status] || "⚪️"} ${r.dev.name}`, r.message || TYPES[r.dev.type].title);
-    table.addRow(h);
-    if (r.progress) table.addRow(row("Fortschritt", r.progress.label));
-    for (const m of r.metrics) table.addRow(row(m.label, display(m)));
-    for (const cam of r.cameras || []) {
-      if (cam.image) {
-        const ir = new UITableRow(); ir.height = 210; ir.addImage(cam.image).centerAligned(); table.addRow(ir);
-      }
-      table.addRow(row(`📷 ${cam.name}`, cam.sub || (cam.online === false ? "offline" : "")));
-    }
-  }
-  table.reload();
-  await presented; // warten, bis die Übersicht geschlossen wird
+function render(d){
+  delay=0;
+  document.getElementById("refresh").textContent="↻ Aktualisieren";
+  document.getElementById("stamp").textContent="Stand "+d.time;
+  const html=alerts(d.devices)+flow(d.summary)+gauges(d.summary)+printers(d.summary.printers)+cams(d.cameras)+devices(d.devices);
+  document.getElementById("app").innerHTML=html||'<div class="empty">Noch keine Geräte. Im Menü „Gerät hinzufügen“ wählen.</div>';
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    document.querySelectorAll(".ring").forEach(r=>r.style.strokeDashoffset=r.dataset.off);
+    document.querySelectorAll(".bar i").forEach(b=>b.style.width=b.dataset.w);
+  }));
+}
+document.getElementById("refresh").addEventListener("click",()=>{document.getElementById("refresh").textContent="Lädt …";location.href="werkstatt://refresh"});
+render(${json});
+</script></body></html>`;
 }
 
-function row(label, value, bold = false) {
-  const r = new UITableRow(); r.height = 36;
-  const l = r.addText(label); l.widthWeight = 55; l.titleFont = bold ? Font.semiboldSystemFont(15) : Font.systemFont(15);
-  const v = r.addText(value); v.widthWeight = 45; v.rightAligned(); v.titleFont = bold ? Font.boldSystemFont(15) : Font.mediumSystemFont(15);
-  return r;
+const ICONS = { bambu: "🖨", sma: "☀️", shelly: "🔌", tuya: "💧", blink: "📷", ipcam: "📷", json: "📟" };
+const sleep = (ms) => new Promise((resolve) => Timer.schedule(ms, false, resolve));
+
+async function overviewData(devices) {
+  const results = await fetchAll(devices, true);
+  const s = summarize(results);
+  const orNull = (v) => (v === undefined ? null : v);
+  return {
+    time: timeOf(new Date()),
+    summary: { production: orNull(s.production), consumption: orNull(s.consumption), grid: orNull(s.grid), humidity: orNull(s.humidity), printers: s.printers },
+    // Drucker stehen schon oben; als eigene Karte nur bei Problemen
+    devices: results.filter((r) => r.dev.type !== "bambu" || r.status === "error" || r.status === "warn").map((r) => ({
+      name: r.dev.name, icon: ICONS[r.dev.type], status: r.status, message: r.message || null, progress: r.progress || null,
+      metrics: r.metrics.map((m) => ({ label: m.label, display: display(m) })),
+    })),
+    cameras: s.cameras.map((c) => ({ name: c.name, sub: c.sub || "", img: c.image ? "data:image/jpeg;base64," + Data.fromJPEG(c.image).toBase64String() : null })),
+  };
+}
+
+async function showOverview(devices) {
+  const wv = new WebView();
+  let wantRefresh = false;
+  wv.shouldAllowRequest = (req) => {
+    if (req.url.startsWith("werkstatt://")) { wantRefresh = true; return false; }
+    return true;
+  };
+  await wv.loadHTML(dashboardHTML(await overviewData(devices)));
+  let open = true;
+  wv.present(true).then(() => { open = false; });
+  // Solange offen: jede Minute oder auf Knopfdruck neu laden
+  while (open) {
+    for (let i = 0; i < 60 && open && !wantRefresh; i++) await sleep(1000);
+    if (!open) break;
+    wantRefresh = false;
+    const d = await overviewData(devices);
+    if (open) await wv.evaluateJavaScript(`render(${JSON.stringify(d).replace(/</g, "\\u003c")})`, false);
+  }
 }
 
 // ───────────────────────── Einrichtung ─────────────────────────
