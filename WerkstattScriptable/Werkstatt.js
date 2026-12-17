@@ -497,20 +497,8 @@ async function fetchTuya(dev) {
 
 // ───────────────────────── Bambu Lab (Cloud) ─────────────────────────
 
-// Bambu prüft die Kennung des Programms; ohne diese Header lehnt der Server die Anmeldung mit HTTP 400 ab.
-const BAMBU_HEADERS = {
-  "User-Agent": "bambu_network_agent/01.09.05.01",
-  "X-BBL-Client-Name": "OrcaSlicer",
-  "X-BBL-Client-Type": "slicer",
-  "X-BBL-Client-Version": "01.09.05.51",
-  "X-BBL-Language": "de-DE",
-  "X-BBL-OS-Type": "ios",
-  "X-BBL-OS-Version": "17.0",
-  "X-BBL-Agent-Version": "01.09.05.01",
-  "X-BBL-Executable-info": "{}",
-  "X-BBL-Agent-OS-Type": "ios",
-  Accept: "application/json",
-};
+// Keine Slicer-Kennungen (X-BBL-…) mitschicken: die lösen bei Bambu den Cloudflare-Bot-Schutz aus (HTTP 403).
+const BAMBU_HEADERS = { Accept: "application/json" };
 
 function bambuError(res) {
   const b = res.body || {};
