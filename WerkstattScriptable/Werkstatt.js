@@ -923,9 +923,9 @@ function gauges(s){
 function printers(list){
   if(!list.length)return "";
   return card("",'<h2>Drucker</h2>'+list.map(p=>{const run=["RUNNING","PREPARE"].includes(p.state),pct=p.percent;
-    const col=p.state==="FAILED"?"#ff5a5a":p.state==="PAUSE"?"#ffcc00":run?"#b085ff":p.online?"#3ddc84":"#8b98a8";
+    const col=p.state==="PAUSE"?"#ffcc00":run?"#b085ff":p.online?"#3ddc84":"#8b98a8";
     const end=p.remainMin!=null?new Date(Date.now()+p.remainMin*60000).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"}):null;
-    return '<div class="printer'+(run?' run':'')+'">'+ring(pct!=null?pct/100:(p.state==="FINISH"||p.state==="SUCCESS"?1:0),col,64,7,pct!=null?pct+'%':(run?'…':'✓'))+
+    return '<div class="printer'+(run?' run':'')+'">'+ring(pct!=null?pct/100:0,col,64,7,pct!=null?pct+'%':(run?'…':''))+
       '<div><b>'+esc(p.name)+'<span class="badge" style="background:'+col+'22;color:'+col+'">'+esc(p.online?p.stateText:"Offline")+'</span></b>'+
       '<div class="s">'+esc(p.job||p.model||"")+'</div>'+(end?'<div class="s">Fertig ca. '+end+' · noch '+Math.floor(p.remainMin/60)+' h '+Math.round(p.remainMin%60)+' min</div>':'')+'</div></div>'}).join(""));
 }
