@@ -494,6 +494,35 @@ async function fetchTuya(dev) {
 
 // ───────────────────────── Bambu Lab (Cloud) ─────────────────────────
 
+// Bambu prüft die Kennung des Programms; ohne diese Header lehnt der Server die Anmeldung mit HTTP 400 ab.
+const BAMBU_HEADERS = {
+  "User-Agent": "bambu_network_agent/01.09.05.01",
+  "X-BBL-Client-Name": "OrcaSlicer",
+  "X-BBL-Client-Type": "slicer",
+  "X-BBL-Client-Version": "01.09.05.51",
+  "X-BBL-Language": "de-DE",
+  "X-BBL-OS-Type": "ios",
+  "X-BBL-OS-Version": "17.0",
+  "X-BBL-Agent-Version": "01.09.05.01",
+  "X-BBL-Executable-info": "{}",
+  "X-BBL-Agent-OS-Type": "ios",
+  Accept: "application/json",
+};
+
+function bambuError(res) {
+  const b = res.body || {};
+  const text = b.message || b.error || b.msg || (typeof res.raw === "string" ? res.raw.slice(0, 160) : "");
+  if (/incorrect password|password/i.test(text)) return "E-Mail oder Passwort falsch.";
+  return `HTTP ${res.status}${text ? ": " + text : ""}`;
+}
+
+async function bambuPost(api, path, json) {
+  const r = await http(`${api}${path}`, { method: "POST", json, headers: BAMBU_HEADERS });
+  let body = null;
+  try { body = JSON.parse(r.data); } catch (e) {}
+  return { status: r.status, body, raw: r.data };
+}
+
 async function bambuToken(dev, interactive) {
   const cached = cacheGet(dev, "token");
   if (cached && cached.expires > Date.now()) return cached.token;
@@ -501,17 +530,24 @@ async function bambuToken(dev, interactive) {
   const email = need(dev, "email", "E-Mail");
   const password = need(dev, "password", "Passwort");
 
-  let { body } = await httpJSON(`${api}/v1/user-service/user/login`, { method: "POST", json: { account: email, password }, allowErrors: true });
-  if (body && body.loginType === "verifyCode" && !body.accessToken) {
+  let res = await bambuPost(api, "/v1/user-service/user/login", { account: email, password, apiError: "" });
+  if (res.status >= 400) fail(`Bambu-Anmeldung fehlgeschlagen: ${bambuError(res)}`);
+  let body = res.body || {};
+  if (!body.accessToken && body.loginType === "verifyCode") {
     if (!interactive) fail("Bambu möchte einen Bestätigungscode – Skript einmal in der Scriptable-App öffnen.");
-    await httpJSON(`${api}/v1/user-service/user/sendemail/code`, { method: "POST", json: { email, type: "codeLogin" }, allowErrors: true });
+    await bambuPost(api, "/v1/user-service/user/sendemail/code", { email, type: "codeLogin" });
     const code = await prompt("Bambu Lab", "Bambu hat dir einen Code per E-Mail geschickt.", "Code");
     if (!code) fail("Kein Code eingegeben.");
-    ({ body } = await httpJSON(`${api}/v1/user-service/user/login`, { method: "POST", json: { account: email, code }, allowErrors: true }));
-  } else if (body && body.loginType === "tfa") {
-    fail("Dein Bambu-Konto nutzt Zwei-Faktor-App-Login – das unterstützt das Skript noch nicht.");
+    res = await bambuPost(api, "/v1/user-service/user/login", { account: email, code });
+    if (res.status >= 400) {
+      const c = res.body && res.body.code;
+      fail(c === 1 ? "Code abgelaufen – bitte erneut versuchen." : c === 2 ? "Code falsch – bitte erneut versuchen." : `Bambu: ${bambuError(res)}`);
+    }
+    body = res.body || {};
+  } else if (!body.accessToken && body.loginType === "tfa") {
+    fail("Dein Bambu-Konto nutzt Zwei-Faktor-Login per App – das unterstützt das Skript noch nicht.");
   }
-  if (!body || !body.accessToken) fail(`Bambu-Anmeldung fehlgeschlagen: ${(body && (body.message || body.error)) || "Zugangsdaten prüfen"}`);
+  if (!body.accessToken) fail(`Bambu-Anmeldung fehlgeschlagen: ${bambuError(res)}`);
   const expires = Date.now() + Math.min(num(body.expiresIn) || 7776000, 7776000) * 1000 - 86400000;
   cacheSet(dev, "token", { token: body.accessToken, expires });
   return body.accessToken;
@@ -520,7 +556,7 @@ async function bambuToken(dev, interactive) {
 async function fetchBambu(dev, interactive) {
   const api = setting(dev, "region") === "china" ? "https://api.bambulab.cn" : "https://api.bambulab.com";
   let token = await bambuToken(dev, interactive);
-  const call = (path) => httpJSON(`${api}${path}`, { headers: { Authorization: `Bearer ${token}` }, allowErrors: true });
+  const call = (path) => httpJSON(`${api}${path}`, { headers: Object.assign({}, BAMBU_HEADERS, { Authorization: `Bearer ${token}` }), allowErrors: true });
   let bind = await call("/v1/iot-service/api/user/bind");
   if (bind.status === 401) { cacheSet(dev, "token", null); token = await bambuToken(dev, interactive); bind = await call("/v1/iot-service/api/user/bind"); }
   let devices = get(bind.body, "devices") || [];
