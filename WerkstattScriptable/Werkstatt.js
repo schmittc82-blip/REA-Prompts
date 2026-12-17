@@ -127,14 +127,17 @@ async function http(url, opts = {}) {
   r.method = opts.method || "GET";
   r.timeoutInterval = opts.timeout || TIMEOUT;
   r.allowInsecureRequest = !!opts.insecure;
-  r.headers = Object.assign({}, opts.headers || {});
+  // Wichtig: Scriptable übernimmt Header nur, wenn das Objekt komplett zugewiesen wird –
+  // nachträgliches r.headers["…"] = … geht verloren.
+  const headers = Object.assign({}, opts.headers || {});
   if (opts.json !== undefined) {
     r.body = JSON.stringify(opts.json);
-    r.headers["Content-Type"] = "application/json";
+    headers["Content-Type"] = "application/json";
   } else if (opts.form) {
     r.body = Object.entries(opts.form).map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join("&");
-    r.headers["Content-Type"] = "application/x-www-form-urlencoded";
+    headers["Content-Type"] = "application/x-www-form-urlencoded";
   }
+  r.headers = headers;
   let data;
   try {
     data = opts.image ? await r.loadImage() : await r.loadString();
