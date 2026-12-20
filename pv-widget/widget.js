@@ -1,10 +1,11 @@
-// PV-Installation im Keller (ohne Dach): was offen ist, was erledigt ist. Bleibt gespeichert.
+// PV-Installation im Keller (ohne Dach): was offen ist, was erledigt ist. Eine Liste je Kunde, bleibt gespeichert.
 const ITEMS = [
   { id: "foto1", name: "Fotos vorher", todo: "Bestand" },
   { id: "zaehler", name: "Zählerschrank", todo: "Umbau nach EVU" },
   { id: "apz", name: "APZ-Feld", todo: "setzen" },
   { id: "versorgung", name: "Versorgung", todo: "für APZ" },
-  { id: "sls", name: "SLS und LS", todo: "setzen" },
+  { id: "sls", name: "SLS", todo: "setzen" },
+  { id: "ls3", name: "LS 3-polig", todo: "Wechselrichter" },
   { id: "spdac", name: "Überspannung", todo: "AC-seitig" },
   { id: "fi", name: "FI-Schalter", todo: "nur Wallbox" },
   { id: "p14a", name: "§14a", todo: "Steuerleitungen" },
@@ -16,6 +17,8 @@ const ITEMS = [
   { id: "doku", name: "Dokumentation", todo: "ablegen" },
 ];
 const N = ITEMS.length;
+const NAMES = [];   // Kundennamen in der Reihenfolge der Listen; ohne Namen heißt es "Kunde 1", "Kunde 2" ...
+const MAXL = 9;
 
 // Futuristisch, Glas: dunkler Verlauf, matte Glasflächen, Neon-Cyan für Erledigtes.
 const FULL = { maxWidth: "infinity", maxHeight: "infinity" };
@@ -27,28 +30,40 @@ const second = (s, font = 15, o = {}) => t(s, font, "regular", { color: GRAY, ..
 const LEFT = { maxWidth: "infinity", frameAlign: "leading" };
 const ROOT = { containerBackground: GROUND, tint: NEON, color: INK, design: "rounded", lineGap: 3, padding: 4, ...FULL, align: "leading", spacing: 0 };
 
-const gotOf = ctx => ctx.state.done.filter(id => ITEMS.some(i => i.id === id));
+const listsOf = ctx => ctx.state.lists ?? [{ done: ctx.state.done ?? [] }];
+const curOf = ctx => Math.max(0, Math.min(ctx.state.cur ?? 0, listsOf(ctx).length - 1));
+const nameOf = (ctx, k = curOf(ctx)) => NAMES[k] ?? "Kunde " + (k + 1);
+const gotOf = ctx => listsOf(ctx)[curOf(ctx)].done.filter(id => ITEMS.some(i => i.id === id));
+const setGot = (ctx, g) => { const k = curOf(ctx), l = listsOf(ctx).map(x => ({ done: [...x.done] })); l[k].done = g; ctx.state.lists = l; ctx.state.cur = k; };
 const valueOf = left => (left ? left + " offen" : "Fertig");
 
 widget = {
   layout: 2,
-  initialState: { done: [] },   // in der Reihenfolge der Taps, für Rückgängig
-  leftOut: { medium: ["undo"], large: ["undo"], extraLarge: ["undo"] },   // dort nimmt ein zweiter Tap auf die Zeile den Haken zurück
+  initialState: { done: [], lists: null, cur: 0 },   // done: die erste Liste von früher
+  leftOut: { small: ["add", "next"], medium: ["undo"], large: ["undo"], extraLarge: ["undo"] },
   actions: {
-    toggle(ctx, a) { const g = gotOf(ctx); ctx.state.done = g.includes(a.id) ? g.filter(x => x !== a.id) : [...g, a.id]; },
-    undo(ctx) { ctx.state.done = gotOf(ctx).slice(0, -1); },
-    reset(ctx) { ctx.state.done = []; },
+    toggle(ctx, a) { const g = gotOf(ctx); setGot(ctx, g.includes(a.id) ? g.filter(x => x !== a.id) : [...g, a.id]); },
+    undo(ctx) { setGot(ctx, gotOf(ctx).slice(0, -1)); },
+    reset(ctx) { setGot(ctx, []); },
+    add(ctx) { const l = listsOf(ctx); if (l.length >= MAXL) return; ctx.state.lists = [...l.map(x => ({ done: [...x.done] })), { done: [] }]; ctx.state.cur = l.length; },
+    next(ctx) { const n = listsOf(ctx).length; ctx.state.lists = listsOf(ctx); ctx.state.cur = (curOf(ctx) + 1) % n; },
   },
   render(ctx) {
     const f = ctx.family, H = ctx.height, got = gotOf(ctx), open = ITEMS.filter(i => !got.includes(i.id)), left = open.length;
+    const many = listsOf(ctx).length > 1, name = nameOf(ctx);
     // Leuchtfelder: eins je Schritt, Neon = erledigt.
     const wall = (fw, fh, cols) => { const rows = []; for (let r = 0; r < N; r += cols) rows.push(HStack({ spacing: 4 }, ITEMS.slice(r, r + cols).map(i => got.includes(i.id)
         ? RoundedRectangle({ radius: Math.min(8, fh / 3), fill: NEON, width: fw, height: fh })
         : RoundedRectangle({ radius: Math.min(8, fh / 3), fill: { color: "#FFFFFF", opacity: 0.14 }, width: fw, height: fh }))));
       return VStack({ spacing: 4, label: got.length + " von " + N + " erledigt" }, rows); };
     const reset = Button({ action: "reset", hidden: left > 0 }, Icon("arrow-counter-clockwise", { label: "Neu starten", font: 17, color: GRAY, width: 32, height: 32 }));
+    const plus = Button({ action: "add", hidden: listsOf(ctx).length >= MAXL }, Icon("plus", { label: "Neuer Kunde", font: 17, weight: "semibold", color: GRAY, width: 32, height: 32 }));
+    // Der Kunde: ein Tipp wechselt zum nächsten.
+    const who = (text, o = {}) => many
+      ? Button({ action: "next" }, HStack({ spacing: 4, height: 32, ...LEFT }, second(text, 15, { privacy: true, minScale: 0.8, ...o }), Icon("caret-right", { label: "Nächster Kunde", font: 13, weight: "semibold", color: GRAY })))
+      : HStack({ height: 32, ...LEFT }, second(text, 15, { privacy: true, minScale: 0.8, ...o }));
     const value = (font, o = {}) => t(valueOf(left), font, "bold", { contentTransition: "numericText", accentable: true, ...o });
-    const tick = (on, name) => Icon(on ? "check-circle" : "circle", { style: on ? "fill" : "regular", label: (on ? "Erledigt, " : "Offen, ") + name, font: 20, color: on ? NEON : MUTED });
+    const tick = (on, label) => Icon(on ? "check-circle" : "circle", { style: on ? "fill" : "regular", label: (on ? "Erledigt, " : "Offen, ") + label, font: 20, color: on ? NEON : MUTED });
     const row = (h, two, fs = 15) => i => { const on = got.includes(i.id), line = on ? "fertig" : i.todo;
       const words = two
         ? VStack({ align: "leading", spacing: 4, ...LEFT }, t(i.name, fs, "semibold", { color: on ? MUTED : INK }), second(line, fs))
@@ -59,39 +74,39 @@ widget = {
       const next = open[0], wide = { maxWidth: "infinity", margin: { horizontal: -4, bottom: -4 } };
       const corner = left ? Button({ action: "undo", hidden: !got.length }, Icon("arrow-bend-up-left", { label: "Rückgängig", font: 17, color: GRAY, width: 32, height: 32 })) : reset;
       return VStack(ROOT,
-        HStack({ height: 32, margin: { top: -6, trailing: -6 } }, second("PV-Keller", 15, LEFT), corner),
+        HStack({ height: 32, margin: { top: -6, trailing: -6 } }, second(many ? name : "PV-Keller", 15, { privacy: many, minScale: 0.8, ...LEFT }), corner),
         value(28, { minScale: 0.8 }),
         Spacer({ minLength: 0 }),
-        wall((122 - 24) / 7, 6, 7),
+        wall((122 - 28) / 8, 6, 8),
         Spacer({ minLength: 8 }),
-        next ? Button({ action: "toggle", args: { id: next.id } }, HStack({ spacing: 6, height: 40, padding: { horizontal: 10 }, ...GLASS, ...wide }, Icon("circle", { label: "Offen, " + next.name, font: 17, color: MUTED }), t(next.name, 13, "semibold", { minScale: 0.7, ...LEFT })))
+        next ? Button({ action: "toggle", args: { id: next.id } }, HStack({ spacing: 6, height: 40, padding: { horizontal: 10 }, ...GLASS, ...wide }, Icon("circle", { label: "Offen, " + next.name + " " + next.todo, font: 17, color: MUTED }), t(next.name, 13, "semibold", { minScale: 0.7, ...LEFT })))
           : Button({ action: "reset" }, t("Neu starten", 15, "semibold", { color: "#0B1530", height: 40, background: NEON, clip: "capsule", ...wide })));
     }
     if (f === "medium") {
       return HStack({ ...ROOT, align: "top", spacing: 16 },
-        VStack({ align: "leading", spacing: 0, width: 140, maxHeight: "infinity", padding: 12, ...GLASS, margin: -4, layoutPriority: 1 },
-          second("PV-Keller", 15), value(28, { minScale: 0.8 }), Spacer({ minLength: 0 }),
-          HStack({ align: "bottom", spacing: 0, maxWidth: "infinity" }, wall(9, 10, 7), Spacer({ minLength: 0 }), ZStack({ margin: { bottom: -8, trailing: -8 } }, reset))),
+        VStack({ align: "leading", spacing: 0, width: 140, maxHeight: "infinity", padding: { leading: 12, trailing: 4, vertical: 8 }, ...GLASS, margin: -4, layoutPriority: 1 },
+          HStack({ spacing: 0, maxWidth: "infinity" }, who(name), plus), value(28, { minScale: 0.8 }), Spacer({ minLength: 0 }),
+          HStack({ align: "bottom", spacing: 0, maxWidth: "infinity" }, wall(7, 10, 8), Spacer({ minLength: 0 }), ZStack({ margin: { bottom: -4 } }, reset))),
         VStack({ ...FULL, margin: { vertical: -4 } }, List({ id: "items", spacing: 0 }, ITEMS.map(row(47, true, 13)))));
     }
     if (f === "extraWide") {
       return HStack({ ...ROOT, align: "top", spacing: 32 },
         VStack({ align: "leading", spacing: 0, ...FULL, padding: 16, ...GLASS, margin: -4 },
-          HStack({ align: "top" }, VStack({ align: "leading", spacing: 2 }, second("PV-Installation Keller", 15), value(48)), Spacer({ minLength: 0 }), reset),
-          Spacer({ minLength: 0 }), wall(44, 40, 7)),
+          HStack({ align: "top" }, VStack({ align: "leading", spacing: 2 }, who("PV-Keller · " + name), value(48)), Spacer({ minLength: 0 }), plus, reset),
+          Spacer({ minLength: 0 }), wall(44, 40, 8)),
         VStack({ ...FULL, margin: { vertical: -4 } }, List({ id: "items", spacing: 0 }, ITEMS.map(row(40, false)))));
     }
-    const xl = f === "extraLarge", top = xl ? 90 : 104, fw = Math.floor((ctx.width - 32 - 24 - 4 * (N - 1)) / N);
-    const card = VStack({ align: "leading", spacing: 0, height: top, maxWidth: "infinity", padding: { leading: 12, vertical: xl ? 10 : 12, trailing: 4 }, ...GLASS, cornerRadius: "concentric", margin: { horizontal: -4, top: -4 } },
-      HStack({ align: "top", spacing: 8, maxWidth: "infinity" }, VStack({ align: "leading", spacing: xl ? 0 : 2, ...LEFT }, second(xl ? "PV-Installation Keller" : "PV-Keller", 15), value(34, { minScale: 0.8 })), ZStack({ margin: { top: -8 } }, reset)),
-      Spacer({ minLength: 0 }), wall(fw, xl ? 8 : 14, N));
-    return VStack(ROOT, card, Spacer({ minLength: 16, maxHeight: 16 }), VStack({ ...FULL, margin: { bottom: -4 } }, List({ id: "items", spacing: 0 }, ITEMS.map(row(Math.floor(xl ? (H - 32 - 8 - top - 8 - 24) / 10 : (H - 176) / 5), false)))));
+    const xl = f === "extraLarge", top = 104, fw = Math.floor((ctx.width - 32 - 24 - 4 * (N - 1)) / N);
+    const card = VStack({ align: "leading", spacing: 0, height: top, maxWidth: "infinity", padding: { leading: 12, vertical: 8, trailing: 4 }, ...GLASS, cornerRadius: "concentric", margin: { horizontal: -4, top: -4 } },
+      HStack({ align: "top", spacing: 0, maxWidth: "infinity" }, VStack({ align: "leading", spacing: 0, ...LEFT }, who("PV-Keller · " + name), value(34, { minScale: 0.8 })), plus, reset),
+      Spacer({ minLength: 0 }), wall(fw, 10, N));
+    return VStack(ROOT, card, Spacer({ minLength: 16, maxHeight: 16 }), VStack({ ...FULL, margin: { bottom: -4 } }, List({ id: "items", spacing: 0 }, ITEMS.map(row(Math.floor(xl ? (H - 32 - 8 - top - 8 - 24) / 9 - 2 : (H - 176) / 5), false)))));
   },
   extraWide: ctx => widget.render(ctx),
   lockScreen: {
     circular: ctx => { const n = gotOf(ctx).length; return Gauge({ value: n, min: 0, max: N, label: "PV", valueLabel: String(N - n), style: "circularCapacity" }); },
     rectangular: ctx => { const n = gotOf(ctx).length; return VStack({ align: "leading", spacing: 0, maxWidth: "infinity", frameAlign: "leading" },
-      Text("PV-Keller", { font: 15, weight: "semibold", lineLimit: 1 }),
+      Text(listsOf(ctx).length > 1 ? "PV · " + nameOf(ctx) : "PV-Keller", { font: 15, weight: "semibold", lineLimit: 1, minScale: 0.6, privacy: listsOf(ctx).length > 1 }),
       Text(N - n ? (N - n) + " von " + N + " offen" : "Alles erledigt", { font: 15, lineLimit: 1, minScale: 0.6 }),
       Progress({ value: n, total: N })); },
     inline: ctx => { const left = N - gotOf(ctx).length; return Text(left ? "PV-Keller: " + left + " offen" : "PV-Keller: fertig"); },
