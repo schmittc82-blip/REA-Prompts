@@ -1,0 +1,20 @@
+{
+ "skill": "73165ebf.aaf39f44",
+ "harness": "1.1",
+ "name": "PV-Keller-Checkliste",
+ "prompt": "Checkliste zum Abhaken für die PV-Installation im Keller, ohne Dachinstallation: Überspannungsschutz DC-seitig und AC-seitig, Umbau vom Zählerschrank nach den Vorgaben des EVU, §14a, Spannungsversorgung, SLS, LS-Schalter, FIs, Fotos vorher und nachher, Dokumentation, Inbetriebnahme; zeigt, was offen ist und was erledigt ist; futuristisch und ansprechend, im Mac-Look mit Glaseffekt",
+ "look": {
+  "level": 3,
+  "style": "Glas-Neon",
+  "idea": "Was bei der PV-Installation noch offen ist",
+  "hero": "Anzahl offen, Leuchtfelder",
+  "archetype": "tiles",
+  "palette": "dunkles Navy-Petrol, mattes Glas, Neon-Cyan",
+  "type": "rounded, Zahl fett, Zeilen 15 semibold"
+ },
+ "hosts": [],
+ "location": false,
+ "settings": [],
+ "connector": null,
+ "updates": []
+}
