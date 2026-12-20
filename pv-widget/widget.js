@@ -19,15 +19,22 @@ const ITEMS = [
 const N = ITEMS.length;
 const MAXL = 9;   // Kundennamen kommen aus data.json ("names": {"2": "Name"}), sonst "Kunde 2"
 
-// Futuristisch, Glas: dunkler Verlauf, matte Glasflächen, Neon-Cyan für Erledigtes.
+// Soft UI: sanftes Hellgrau (dunkel: Anthrazit), weiche erhabene Flächen, ein ruhiges Blau-Violett für Erledigtes.
 const FULL = { maxWidth: "infinity", maxHeight: "infinity" };
-const INK = "#FFFFFF", GRAY = "#FFFFFFC7", MUTED = "#FFFFFF9E", NEON = "#5CE1E6";
-const GROUND = { mesh: ["#0B1530", "#0E2A47", "#0A3A4A", "#101A3A"] };
-const GLASS = { background: { color: "#FFFFFF", opacity: 0.1 }, border: { color: { color: "#FFFFFF", opacity: 0.22 }, width: 1 }, cornerRadius: 16 };
+// Je mehr abgehakt ist, desto heller: 5 Stufen von Nacht bis Tag, ohne graue Mitte.
+const LEVELS = [
+  { g: "#141821", c: "#1F2430", b: "#2C3343" }, { g: "#20263A", c: "#2B3248", b: "#3A4360" },
+  { g: "#C9D0DE", c: "#DCE1EA", b: "#EEF1F6" }, { g: "#DDE2EB", c: "#EDF0F5", b: "#FFFFFF" }, { g: "#F2F4F8", c: "#FFFFFF", b: "#FFFFFF" }];
+let INK, GRAY, MUTED, NEON, ON_ACCENT, EMPTY, GLASS, ROOT;
+const paint = done => { const k = done >= N ? 4 : Math.min(3, Math.floor(done / N * 4)), L = LEVELS[k], light = k >= 2;
+  INK = light ? "#2B3140" : "#F1F3F7"; GRAY = INK + "B3"; MUTED = INK + (light ? "9E" : "8C"); EMPTY = INK + "1F";
+  NEON = light ? "#4F5BD5" : "#8C96FF"; ON_ACCENT = light ? "#FFFFFF" : "#141821";
+  GLASS = { background: L.c, border: { color: L.b, width: 1 }, cornerRadius: "concentric" };
+  ROOT = { containerBackground: { linear: [L.g, L.g] }, tint: NEON, color: INK, design: "rounded", lineGap: 3, padding: 4, ...FULL, align: "leading", spacing: 0 }; };
+paint(0);
 const t = (s, font, weight, o = {}) => Text(String(s), { font, weight, color: INK, lineLimit: 1, ...o });
 const second = (s, font = 15, o = {}) => t(s, font, "regular", { color: GRAY, ...o });
 const LEFT = { maxWidth: "infinity", frameAlign: "leading" };
-const ROOT = { containerBackground: GROUND, tint: NEON, color: INK, design: "rounded", lineGap: 3, padding: 4, ...FULL, align: "leading", spacing: 0 };
 
 const listsOf = ctx => (ctx.state.lists ?? [{ done: ctx.state.done ?? [] }]).map((l, k) => ({ id: l.id ?? k + 1, done: [...l.done] }));
 const curOf = ctx => Math.max(0, Math.min(ctx.state.cur ?? 0, listsOf(ctx).length - 1));
@@ -51,12 +58,13 @@ widget = {
     next(ctx) { const n = listsOf(ctx).length; ctx.state.lists = listsOf(ctx); ctx.state.cur = (curOf(ctx) + 1) % n; },
   },
   render(ctx) {
+    paint(gotOf(ctx).length);
     const f = ctx.family, H = ctx.height, got = gotOf(ctx), open = ITEMS.filter(i => !got.includes(i.id)), left = open.length;
     const many = listsOf(ctx).length > 1, name = nameOf(ctx);
     // Leuchtfelder: eins je Schritt, Neon = erledigt.
     const wall = (fw, fh, cols) => { const rows = []; for (let r = 0; r < N; r += cols) rows.push(HStack({ spacing: 4 }, ITEMS.slice(r, r + cols).map(i => got.includes(i.id)
         ? RoundedRectangle({ radius: Math.min(8, fh / 3), fill: NEON, width: fw, height: fh })
-        : RoundedRectangle({ radius: Math.min(8, fh / 3), fill: { color: "#FFFFFF", opacity: 0.14 }, width: fw, height: fh }))));
+        : RoundedRectangle({ radius: Math.min(8, fh / 3), fill: EMPTY, width: fw, height: fh }))));
       return VStack({ spacing: 4, label: "Fortschritt" }, rows); };
     const reset = Button({ action: "reset", hidden: left > 0 }, Icon(many ? "trash" : "arrow-counter-clockwise", { label: many ? "Kunde entfernen" : "Neu starten", font: 17, color: GRAY, width: 32, height: 32 }));
     const plus = Button({ action: "add", hidden: listsOf(ctx).length >= MAXL }, Icon("plus", { label: "Neuer Kunde", font: 17, weight: "semibold", color: GRAY, width: 32, height: 32 }));
@@ -82,7 +90,7 @@ widget = {
         wall((122 - 28) / 8, 6, 8),
         Spacer({ minLength: 8 }),
         next ? Button({ action: "toggle", args: { id: next.id } }, HStack({ spacing: 6, height: 40, padding: { horizontal: 10 }, ...GLASS, ...wide }, Icon("circle", { label: "Offen, " + next.name + " " + next.todo, font: 17, color: MUTED }), t(next.name, 13, "semibold", { minScale: 0.7, ...LEFT })))
-          : Button({ action: "reset" }, t(many ? "Kunde entfernen" : "Neu starten", 15, "semibold", { color: "#0B1530", height: 40, background: NEON, clip: "capsule", ...wide })));
+          : Button({ action: "reset" }, t(many ? "Kunde entfernen" : "Neu starten", 15, "semibold", { color: ON_ACCENT, height: 40, background: NEON, clip: "capsule", ...wide })));
     }
     if (f === "medium") {
       return HStack({ ...ROOT, align: "top", spacing: 16 },
