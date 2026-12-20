@@ -17,8 +17,7 @@ const ITEMS = [
   { id: "doku", name: "Dokumentation", todo: "ablegen" },
 ];
 const N = ITEMS.length;
-const NAMES = [];   // Kundennamen in der Reihenfolge der Listen; ohne Namen heißt es "Kunde 1", "Kunde 2" ...
-const MAXL = 9;
+const MAXL = 9;   // Kundennamen kommen aus data.json ("names": {"2": "Name"}), sonst "Kunde 2"
 
 // Futuristisch, Glas: dunkler Verlauf, matte Glasflächen, Neon-Cyan für Erledigtes.
 const FULL = { maxWidth: "infinity", maxHeight: "infinity" };
@@ -30,22 +29,25 @@ const second = (s, font = 15, o = {}) => t(s, font, "regular", { color: GRAY, ..
 const LEFT = { maxWidth: "infinity", frameAlign: "leading" };
 const ROOT = { containerBackground: GROUND, tint: NEON, color: INK, design: "rounded", lineGap: 3, padding: 4, ...FULL, align: "leading", spacing: 0 };
 
-const listsOf = ctx => ctx.state.lists ?? [{ done: ctx.state.done ?? [] }];
+const listsOf = ctx => (ctx.state.lists ?? [{ done: ctx.state.done ?? [] }]).map((l, k) => ({ id: l.id ?? k + 1, done: [...l.done] }));
 const curOf = ctx => Math.max(0, Math.min(ctx.state.cur ?? 0, listsOf(ctx).length - 1));
-const nameOf = (ctx, k = curOf(ctx)) => NAMES[k] ?? "Kunde " + (k + 1);
+const nameOf = ctx => { const id = listsOf(ctx)[curOf(ctx)].id, n = (ctx.state.names ?? {})[id]; return typeof n === "string" && n.trim() ? n.trim() : "Kunde " + id; };
 const gotOf = ctx => listsOf(ctx)[curOf(ctx)].done.filter(id => ITEMS.some(i => i.id === id));
-const setGot = (ctx, g) => { const k = curOf(ctx), l = listsOf(ctx).map(x => ({ done: [...x.done] })); l[k].done = g; ctx.state.lists = l; ctx.state.cur = k; };
+const setGot = (ctx, g) => { const k = curOf(ctx), l = listsOf(ctx); l[k].done = g; ctx.state.lists = l; ctx.state.cur = k; };
 const valueOf = left => (left ? left + " offen" : "Fertig");
 
 widget = {
   layout: 2,
-  initialState: { done: [], lists: null, cur: 0 },   // done: die erste Liste von früher
+  initialState: { done: [], lists: null, cur: 0, names: {} },   // done: die erste Liste von früher
+  refreshMinutes: 60,
+  async load(ctx) { const d = storage.get("data", null); ctx.state.names = d && typeof d.names === "object" && d.names ? d.names : {}; },
   leftOut: { small: ["add", "next"], medium: ["undo"], large: ["undo"], extraLarge: ["undo"] },
   actions: {
     toggle(ctx, a) { const g = gotOf(ctx); setGot(ctx, g.includes(a.id) ? g.filter(x => x !== a.id) : [...g, a.id]); },
     undo(ctx) { setGot(ctx, gotOf(ctx).slice(0, -1)); },
-    reset(ctx) { setGot(ctx, []); },
-    add(ctx) { const l = listsOf(ctx); if (l.length >= MAXL) return; ctx.state.lists = [...l.map(x => ({ done: [...x.done] })), { done: [] }]; ctx.state.cur = l.length; },
+    // Fertig: mit mehreren Kunden fliegt dieser raus, sonst fängt die Liste neu an.
+    reset(ctx) { const l = listsOf(ctx), k = curOf(ctx); if (l.length < 2) return setGot(ctx, []); l.splice(k, 1); ctx.state.lists = l; ctx.state.cur = Math.min(k, l.length - 1); },
+    add(ctx) { const l = listsOf(ctx); if (l.length >= MAXL) return; const id = Math.max(ctx.state.nextId ?? 0, ...l.map(x => x.id + 1)); ctx.state.lists = [...l, { id, done: [] }]; ctx.state.nextId = id + 1; ctx.state.cur = l.length; },
     next(ctx) { const n = listsOf(ctx).length; ctx.state.lists = listsOf(ctx); ctx.state.cur = (curOf(ctx) + 1) % n; },
   },
   render(ctx) {
@@ -55,8 +57,8 @@ widget = {
     const wall = (fw, fh, cols) => { const rows = []; for (let r = 0; r < N; r += cols) rows.push(HStack({ spacing: 4 }, ITEMS.slice(r, r + cols).map(i => got.includes(i.id)
         ? RoundedRectangle({ radius: Math.min(8, fh / 3), fill: NEON, width: fw, height: fh })
         : RoundedRectangle({ radius: Math.min(8, fh / 3), fill: { color: "#FFFFFF", opacity: 0.14 }, width: fw, height: fh }))));
-      return VStack({ spacing: 4, label: got.length + " von " + N + " erledigt" }, rows); };
-    const reset = Button({ action: "reset", hidden: left > 0 }, Icon("arrow-counter-clockwise", { label: "Neu starten", font: 17, color: GRAY, width: 32, height: 32 }));
+      return VStack({ spacing: 4, label: "Fortschritt" }, rows); };
+    const reset = Button({ action: "reset", hidden: left > 0 }, Icon(many ? "trash" : "arrow-counter-clockwise", { label: many ? "Kunde entfernen" : "Neu starten", font: 17, color: GRAY, width: 32, height: 32 }));
     const plus = Button({ action: "add", hidden: listsOf(ctx).length >= MAXL }, Icon("plus", { label: "Neuer Kunde", font: 17, weight: "semibold", color: GRAY, width: 32, height: 32 }));
     // Der Kunde: ein Tipp wechselt zum nächsten.
     const who = (text, o = {}) => many
@@ -80,7 +82,7 @@ widget = {
         wall((122 - 28) / 8, 6, 8),
         Spacer({ minLength: 8 }),
         next ? Button({ action: "toggle", args: { id: next.id } }, HStack({ spacing: 6, height: 40, padding: { horizontal: 10 }, ...GLASS, ...wide }, Icon("circle", { label: "Offen, " + next.name + " " + next.todo, font: 17, color: MUTED }), t(next.name, 13, "semibold", { minScale: 0.7, ...LEFT })))
-          : Button({ action: "reset" }, t("Neu starten", 15, "semibold", { color: "#0B1530", height: 40, background: NEON, clip: "capsule", ...wide })));
+          : Button({ action: "reset" }, t(many ? "Kunde entfernen" : "Neu starten", 15, "semibold", { color: "#0B1530", height: 40, background: NEON, clip: "capsule", ...wide })));
     }
     if (f === "medium") {
       return HStack({ ...ROOT, align: "top", spacing: 16 },
