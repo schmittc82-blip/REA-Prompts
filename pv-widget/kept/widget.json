@@ -1,8 +1,8 @@
 {
- "skill": "73165ebf.aaf39f44",
+ "skill": "73165ebf.b816d71e",
  "harness": "1.1",
  "name": "PV-Keller-Checkliste",
- "prompt": "Checkliste zum Abhaken für die PV-Installation im Keller, ohne Dachinstallation: Überspannungsschutz DC-seitig und AC-seitig, Umbau vom Zählerschrank nach den Vorgaben des EVU, §14a, Spannungsversorgung, SLS, LS-Schalter, FIs, Fotos vorher und nachher, Dokumentation, Inbetriebnahme; dazu APZ-Feld, Spannungsversorgung für APZ und eHZ, Smart Meter mit Steuerungsverkabelung; FI-Schalter nur für die Wallbox, nicht für den Wechselrichter; zusammenfassen, damit es nicht zu viele Punkte werden; zeigt, was offen ist und was erledigt ist; futuristisch und ansprechend, im Mac-Look mit Glaseffekt",
+ "prompt": "Checkliste zum Abhaken für die PV-Installation im Keller, ohne Dachinstallation: Überspannungsschutz DC-seitig und AC-seitig, Umbau vom Zählerschrank nach den Vorgaben des EVU, §14a, Spannungsversorgung, SLS, LS-Schalter, FIs, Fotos vorher und nachher, Dokumentation, Inbetriebnahme; dazu APZ-Feld, Spannungsversorgung für APZ und eHZ, Smart Meter mit Steuerungsverkabelung; FI-Schalter nur für die Wallbox, nicht für den Wechselrichter; zusammenfassen, damit es nicht zu viele Punkte werden; Reihenfolge: Fotos vorher, Zählerschrankumbau, APZ-Feld, Spannungsversorgung APZ, SLS, Überspannungsschutz AC-seitig, FI, §14a Steuerleitungen, Verkabelung eHZ und APZ, Kabelführung vom Dach zum Überspannungsschutz DC-seitig, Überspannungsschutz DC-seitig, Inbetriebnahme, Fotos nachher; zeigt, was offen ist und was erledigt ist; futuristisch und ansprechend, im Mac-Look mit Glaseffekt",
  "look": {
   "level": 3,
   "style": "Glas-Neon",

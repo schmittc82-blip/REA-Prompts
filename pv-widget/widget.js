@@ -3,12 +3,14 @@ const ITEMS = [
   { id: "foto1", name: "Fotos vorher", todo: "Bestand" },
   { id: "zaehler", name: "Zählerschrank", todo: "Umbau nach EVU" },
   { id: "apz", name: "APZ-Feld", todo: "setzen" },
-  { id: "versorgung", name: "Versorgung", todo: "APZ und eHZ" },
-  { id: "sls", name: "SLS", todo: "setzen" },
-  { id: "ls", name: "LS-Schalter", todo: "setzen" },
+  { id: "versorgung", name: "Versorgung", todo: "für APZ" },
+  { id: "sls", name: "SLS und LS", todo: "setzen" },
+  { id: "spdac", name: "Überspannung", todo: "AC-seitig" },
   { id: "fi", name: "FI-Schalter", todo: "nur Wallbox" },
-  { id: "spd", name: "Überspannung", todo: "DC und AC" },
-  { id: "p14a", name: "Smart Meter", todo: "§14a, Steuerkabel" },
+  { id: "p14a", name: "§14a", todo: "Steuerleitungen" },
+  { id: "kabel", name: "Verkabelung", todo: "eHZ und APZ" },
+  { id: "dcweg", name: "Kabelweg DC", todo: "vom Dach" },
+  { id: "spddc", name: "Überspannung", todo: "DC-seitig" },
   { id: "ibn", name: "Inbetriebnahme", todo: "Protokoll" },
   { id: "foto2", name: "Fotos nachher", todo: "Ergebnis" },
   { id: "doku", name: "Dokumentation", todo: "ablegen" },
@@ -83,7 +85,7 @@ widget = {
     const card = VStack({ align: "leading", spacing: 0, height: top, maxWidth: "infinity", padding: { leading: 12, vertical: xl ? 10 : 12, trailing: 4 }, ...GLASS, cornerRadius: "concentric", margin: { horizontal: -4, top: -4 } },
       HStack({ align: "top", spacing: 8, maxWidth: "infinity" }, VStack({ align: "leading", spacing: xl ? 0 : 2, ...LEFT }, second(xl ? "PV-Installation Keller" : "PV-Keller", 15), value(34, { minScale: 0.8 })), ZStack({ margin: { top: -8 } }, reset)),
       Spacer({ minLength: 0 }), wall(fw, xl ? 8 : 14, N));
-    return VStack(ROOT, card, Spacer({ minLength: 16, maxHeight: 16 }), VStack({ ...FULL, margin: { bottom: -4 } }, List({ id: "items", spacing: 0 }, ITEMS.map(row(Math.floor(xl ? (H - 32 - 8 - top - 8) / N : (H - 176) / 4), false)))));
+    return VStack(ROOT, card, Spacer({ minLength: 16, maxHeight: 16 }), VStack({ ...FULL, margin: { bottom: -4 } }, List({ id: "items", spacing: 0 }, ITEMS.map(row(Math.floor(xl ? (H - 32 - 8 - top - 8 - 24) / 10 : (H - 176) / 5), false)))));
   },
   extraWide: ctx => widget.render(ctx),
   lockScreen: {
