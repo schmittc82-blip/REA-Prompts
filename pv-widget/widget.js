@@ -2,13 +2,13 @@
 const ITEMS = [
   { id: "foto1", name: "Fotos vorher", todo: "Bestand" },
   { id: "zaehler", name: "Zählerschrank", todo: "Umbau nach EVU" },
+  { id: "apz", name: "APZ-Feld", todo: "setzen" },
+  { id: "versorgung", name: "Versorgung", todo: "APZ und eHZ" },
   { id: "sls", name: "SLS", todo: "setzen" },
-  { id: "versorgung", name: "Versorgung", todo: "Zuleitung legen" },
   { id: "ls", name: "LS-Schalter", todo: "setzen" },
-  { id: "fi", name: "FI-Schalter", todo: "setzen" },
-  { id: "spddc", name: "Überspannung", todo: "DC-seitig" },
-  { id: "spdac", name: "Überspannung", todo: "AC-seitig" },
-  { id: "p14a", name: "§14a", todo: "Steuerung" },
+  { id: "fi", name: "FI-Schalter", todo: "nur Wallbox" },
+  { id: "spd", name: "Überspannung", todo: "DC und AC" },
+  { id: "p14a", name: "Smart Meter", todo: "§14a, Steuerkabel" },
   { id: "ibn", name: "Inbetriebnahme", todo: "Protokoll" },
   { id: "foto2", name: "Fotos nachher", todo: "Ergebnis" },
   { id: "doku", name: "Dokumentation", todo: "ablegen" },
@@ -60,7 +60,7 @@ widget = {
         HStack({ height: 32, margin: { top: -6, trailing: -6 } }, second("PV-Keller", 15, LEFT), corner),
         value(28, { minScale: 0.8 }),
         Spacer({ minLength: 0 }),
-        wall((122 - 20) / 6, 6, 6),
+        wall((122 - 24) / 7, 6, 7),
         Spacer({ minLength: 8 }),
         next ? Button({ action: "toggle", args: { id: next.id } }, HStack({ spacing: 6, height: 40, padding: { horizontal: 10 }, ...GLASS, ...wide }, Icon("circle", { label: "Offen, " + next.name, font: 17, color: MUTED }), t(next.name, 13, "semibold", { minScale: 0.7, ...LEFT })))
           : Button({ action: "reset" }, t("Neu starten", 15, "semibold", { color: "#0B1530", height: 40, background: NEON, clip: "capsule", ...wide })));
@@ -69,20 +69,20 @@ widget = {
       return HStack({ ...ROOT, align: "top", spacing: 16 },
         VStack({ align: "leading", spacing: 0, width: 140, maxHeight: "infinity", padding: 12, ...GLASS, margin: -4, layoutPriority: 1 },
           second("PV-Keller", 15), value(28, { minScale: 0.8 }), Spacer({ minLength: 0 }),
-          HStack({ align: "bottom", spacing: 0, maxWidth: "infinity" }, wall(11, 10, 6), Spacer({ minLength: 0 }), ZStack({ margin: { bottom: -8, trailing: -8 } }, reset))),
+          HStack({ align: "bottom", spacing: 0, maxWidth: "infinity" }, wall(9, 10, 7), Spacer({ minLength: 0 }), ZStack({ margin: { bottom: -8, trailing: -8 } }, reset))),
         VStack({ ...FULL, margin: { vertical: -4 } }, List({ id: "items", spacing: 0 }, ITEMS.map(row(47, true, 13)))));
     }
     if (f === "extraWide") {
       return HStack({ ...ROOT, align: "top", spacing: 32 },
         VStack({ align: "leading", spacing: 0, ...FULL, padding: 16, ...GLASS, margin: -4 },
           HStack({ align: "top" }, VStack({ align: "leading", spacing: 2 }, second("PV-Installation Keller", 15), value(48)), Spacer({ minLength: 0 }), reset),
-          Spacer({ minLength: 0 }), wall(48, 40, 6)),
+          Spacer({ minLength: 0 }), wall(44, 40, 7)),
         VStack({ ...FULL, margin: { vertical: -4 } }, List({ id: "items", spacing: 0 }, ITEMS.map(row(40, false)))));
     }
-    const xl = f === "extraLarge", top = xl ? 120 : 104, fw = Math.floor((ctx.width - 32 - 24 - 44) / 12);
-    const card = VStack({ align: "leading", spacing: 0, height: top, maxWidth: "infinity", padding: { leading: 12, vertical: 12, trailing: 4 }, ...GLASS, cornerRadius: "concentric", margin: { horizontal: -4, top: -4 } },
-      HStack({ align: "top", spacing: 8, maxWidth: "infinity" }, VStack({ align: "leading", spacing: 2, ...LEFT }, second(xl ? "PV-Installation Keller" : "PV-Keller", 15), value(xl ? 48 : 34, { minScale: 0.8 })), ZStack({ margin: { top: -8 } }, reset)),
-      Spacer({ minLength: 0 }), wall(fw, 14, 12));
+    const xl = f === "extraLarge", top = xl ? 90 : 104, fw = Math.floor((ctx.width - 32 - 24 - 4 * (N - 1)) / N);
+    const card = VStack({ align: "leading", spacing: 0, height: top, maxWidth: "infinity", padding: { leading: 12, vertical: xl ? 10 : 12, trailing: 4 }, ...GLASS, cornerRadius: "concentric", margin: { horizontal: -4, top: -4 } },
+      HStack({ align: "top", spacing: 8, maxWidth: "infinity" }, VStack({ align: "leading", spacing: xl ? 0 : 2, ...LEFT }, second(xl ? "PV-Installation Keller" : "PV-Keller", 15), value(34, { minScale: 0.8 })), ZStack({ margin: { top: -8 } }, reset)),
+      Spacer({ minLength: 0 }), wall(fw, xl ? 8 : 14, N));
     return VStack(ROOT, card, Spacer({ minLength: 16, maxHeight: 16 }), VStack({ ...FULL, margin: { bottom: -4 } }, List({ id: "items", spacing: 0 }, ITEMS.map(row(Math.floor(xl ? (H - 32 - 8 - top - 8) / N : (H - 176) / 4), false)))));
   },
   extraWide: ctx => widget.render(ctx),
