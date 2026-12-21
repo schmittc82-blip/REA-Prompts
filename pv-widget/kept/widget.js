@@ -30,7 +30,13 @@ const paint = done => { const k = done >= N ? 4 : Math.min(3, Math.floor(done / 
   INK = light ? "#2B3140" : "#F1F3F7"; GRAY = INK + "B3"; MUTED = INK + (light ? "9E" : "8C"); EMPTY = INK + "1F";
   NEON = light ? "#4F5BD5" : "#8C96FF"; ON_ACCENT = light ? "#FFFFFF" : "#141821";
   GLASS = { background: L.c, border: { color: L.b, width: 1 }, cornerRadius: "concentric" };
-  ROOT = { containerBackground: { linear: [L.g, L.g] }, tint: NEON, color: INK, design: "rounded", lineGap: 3, padding: 4, ...FULL, align: "leading", spacing: 0 }; };
+  BG = { linear: [L.g, L.g] };
+  ROOT = { padding: 4, ...FULL, align: "leading", spacing: 0 }; };
+let BG;
+// Auf dem Glas-Home-Bildschirm: eine weiße Schicht, die mit jedem Haken dichter wird (klar -> milchig).
+const veiled = (ctx, inner) => ZStack({ containerBackground: BG, tint: NEON, color: INK, design: "rounded", lineGap: 3, fullBleed: true, padding: 0, ...FULL },
+  Rectangle({ fill: "#FFFFFF", opacity: 0.3 * gotOf(ctx).length / N, ...FULL }),
+  ZStack({ padding: 16, ...FULL }, inner));
 paint(0);
 const t = (s, font, weight, o = {}) => Text(String(s), { font, weight, color: INK, lineLimit: 1, ...o });
 const second = (s, font = 15, o = {}) => t(s, font, "regular", { color: GRAY, ...o });
@@ -57,8 +63,8 @@ widget = {
     add(ctx) { const l = listsOf(ctx); if (l.length >= MAXL) return; const id = Math.max(ctx.state.nextId ?? 0, ...l.map(x => x.id + 1)); ctx.state.lists = [...l, { id, done: [] }]; ctx.state.nextId = id + 1; ctx.state.cur = l.length; },
     next(ctx) { const n = listsOf(ctx).length; ctx.state.lists = listsOf(ctx); ctx.state.cur = (curOf(ctx) + 1) % n; },
   },
-  render(ctx) {
-    paint(gotOf(ctx).length);
+  render(ctx) { paint(gotOf(ctx).length); return veiled(ctx, widget.draw(ctx)); },
+  draw(ctx) {
     const f = ctx.family, H = ctx.height, got = gotOf(ctx), open = ITEMS.filter(i => !got.includes(i.id)), left = open.length;
     const many = listsOf(ctx).length > 1, name = nameOf(ctx);
     // Leuchtfelder: eins je Schritt, Neon = erledigt.
