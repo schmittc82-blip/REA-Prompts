@@ -2,16 +2,24 @@
 
 ## Skill-Sicherheit (NVIDIA SkillSpector)
 
-Alles Neue wird geprüft, bevor es genutzt oder behalten wird:
+Gescannt wird gezielt, nicht pauschal:
 
-- **Neue oder geänderte Skills in diesem Repo** (`Skills/*`, `.claude/skills/*`):
-  Der PostToolUse-Hook `.claude/hooks/skillspector-check.py` scannt sie automatisch.
-  Meldet er HIGH/CRITICAL oder einen Score > 20, mit dem `skill-inspector` Skill
-  prüfen und dem Nutzer ein Urteil (`APPROVE`/`CAUTION`/`REJECT`) geben.
-- **Externe Skills, Plugins, MCP-Server oder Prompt-Packs** (GitHub, ZIP, URL):
-  Vor jeder Installation den `skill-inspector` Skill anwenden
-  (`skillspector scan <ziel> --no-llm`), auf die exakt zu installierende Version
-  gepinnt. Nichts installieren, bevor das Urteil vorliegt.
+- **Fremdes Material** (Skills, Plugins, MCP-Server, Prompt-Packs, Tools/Repos
+  aus GitHub, ZIP oder URL): Vor der Installation oder Nutzung dem Nutzer
+  **vorschlagen, ob gescannt werden soll**, mit einem Satz Begründung, und
+  seine Antwort abwarten.
+  - Scan empfehlen, wenn es Befehle ausführt, Hooks/Skripte mitbringt,
+    Netzwerkzugriff hat, Zugangsdaten/Konfiguration anfasst oder von einer
+    unbekannten Quelle stammt.
+  - Scan als unnötig vorschlagen bei reinem Text ohne Ausführung oder bei
+    eigenen Dateien des Nutzers.
+  - Wird gescannt: `skill-inspector` Skill anwenden
+    (`skillspector scan <ziel> --no-llm`), auf die exakt zu installierende
+    Version gepinnt, Urteil `APPROVE`/`CAUTION`/`REJECT` geben.
+- **Skills in diesem Repo** (`Skills/*`, `.claude/skills/*`): Der
+  PostToolUse-Hook `.claude/hooks/skillspector-check.py` scannt sie still im
+  Hintergrund und meldet sich nur bei HIGH/CRITICAL oder Score > 20; dann mit
+  dem `skill-inspector` Skill prüfen und dem Nutzer ein Urteil geben.
 - LLM-Analyse (`SKILLSPECTOR_PROVIDER`) nur auf ausdrücklichen Wunsch.
 
 Quelle: `.claude/skills/skill-inspector/SKILL.md` aus
