@@ -37,3 +37,8 @@ ersetzen. Danach committen und auf dem Arbeitszweig der Sitzung hochladen.
 ## Aktueller Stand
 
 Siehe `projekt-vorlagen/cloud-konfigurator/CLAUDE.md`; dort nachtragen.
+
+## Sparsam arbeiten
+- Sparsam mit Token: nur lesen, was die Aufgabe braucht; nichts erneut
+  lesen oder abfragen, was schon bekannt ist; Befehle bündeln; keine
+  Subagenten ohne Auftrag; kurz antworten.
