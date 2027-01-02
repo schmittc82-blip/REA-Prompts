@@ -30,8 +30,9 @@ auf demselben Commit.
 ## Gedächtnis
 Am Ende jeder Sitzung (und nach größeren Schritten) den Abschnitt
 "Aktueller Stand" in dieser Datei nachtragen: erledigt, offen, wichtige
-Erkenntnisse. Kurz halten, Veraltetes ersetzen. Keine Passwörter, Tokens oder
-Kundendaten. Danach committen und auf dem Arbeitszweig der Sitzung hochladen.
+Erkenntnisse. Kurz halten. Vor dem Eintragen die Datei lesen: nichts doppelt
+aufnehmen, sondern den vorhandenen Eintrag aktualisieren und Veraltetes
+ersetzen. Danach committen und auf dem Arbeitszweig der Sitzung hochladen.
 
 ## Aktueller Stand
 
