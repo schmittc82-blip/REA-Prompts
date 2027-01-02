@@ -26,3 +26,13 @@ Quelle: `.claude/skills/skill-inspector/SKILL.md` aus
 https://github.com/NVIDIA/SkillSpector @ `aadffa3c` (v2.13.7), unverändert.
 Die CLI installiert der SessionStart-Hook `.claude/hooks/skillspector-install.sh`
 auf demselben Commit.
+
+## Gedächtnis
+Am Ende jeder Sitzung (und nach größeren Schritten) den Abschnitt
+"Aktueller Stand" in dieser Datei nachtragen: erledigt, offen, wichtige
+Erkenntnisse. Kurz halten, Veraltetes ersetzen. Keine Passwörter, Tokens oder
+Kundendaten. Danach committen und auf dem Arbeitszweig der Sitzung hochladen.
+
+## Aktueller Stand
+
+Siehe `projekt-vorlagen/cloud-konfigurator/CLAUDE.md`; dort nachtragen.
